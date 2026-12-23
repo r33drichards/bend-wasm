@@ -2,33 +2,48 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compileBrowser, writeBrowser } from '../src/browser.mjs';
 import { compileWebGPU } from '../src/webgpu.mjs';
 import { parseArgs } from 'node:util';
 import { capabilities, emit, run } from '../src/compiler.mjs';
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    'bend-root': { type: 'string' }, emcc: { type: 'string', default: 'emcc' },
-    entry: { type: 'string', default: 'kernel' }, out: { type: 'string' }, target: { type: 'string', default: 'wasm' }, help: { type: 'boolean' }
+    'bend-root': { type: 'string' }, graph: { type: 'string' }, 'no-fusion': { type: 'boolean' }, emcc: { type: 'string', default: 'emcc' },
+    entry: { type: 'string' }, out: { type: 'string' }, target: { type: 'string', default: 'wasm' }, help: { type: 'boolean' }
   }});
   if (values.help || !positionals.length) {
-    console.log('bend-wasm doctor --bend-root PATH\nbend-wasm build INPUT.bend --bend-root PATH --out NEW_DIRECTORY\nWasm: pure programs with a Node launcher. WebGPU: --target webgpu --entry kernel (U32 subset).');
+    console.log('bend-wasm doctor --bend-root PATH\nbend-wasm build INPUT.bend --bend-root PATH --out NEW_DIRECTORY\nWasm: pure programs with a Node launcher. WebGPU: --target webgpu --entry kernel (U32 subset).\nBrowser: --target browser [--entry kernel | --graph FILE.json] [--no-fusion] (Wasm + WebGPU).');
   } else {
     const [command, file, ...extra] = positionals;
-    if (!['wasm', 'webgpu'].includes(values.target)) throw new Error('Unsupported target: use wasm or webgpu; CUDA/Metal translation is not implemented');
+    const browser = values.target === 'browser';
+    if (browser && values.graph !== undefined && values.entry !== undefined) throw new Error('Choose either --entry or --graph');
+    values.entry ??= 'kernel';
+    if (!browser && (values.graph || values['no-fusion'])) throw new Error('--graph and --no-fusion require --target browser');
+    if (!['wasm', 'webgpu', 'browser'].includes(values.target)) throw new Error('Unsupported target: use wasm, webgpu or browser; CUDA/Metal translation is not implemented');
     if (extra.length || !['doctor', 'build'].includes(command)) throw new Error('Expected doctor or build; use --help');
-    const info = capabilities(values['bend-root'], values.target === 'webgpu' ? null : values.emcc);
+    const info = capabilities(values['bend-root'], values.target === 'wasm' ? values.emcc : null);
     Object.assign(info, values.target === 'webgpu' ? { target: 'WGSL U32 subset; browser buffer ABI v1', gpu: 'requires WebGPU adapter at execution', threads: null } : {});
+    if (browser) Object.assign(info, {target: 'browser graph v1', gpu: 'optional WebGPU', threads: 1});
     if (command === 'doctor') console.log(JSON.stringify(info, null, 2));
     else {
       if (!file || !values.out) throw new Error('build requires INPUT.bend and --out NEW_DIRECTORY');
       const out = path.resolve(values.out);
       if (fs.existsSync(out)) throw new Error('Output already exists; choose a new directory to preserve existing work');
       const gpu = values.target === 'webgpu';
-      const compiled = gpu ? await compileWebGPU(info.root, file, values.entry) : await emit(info.root, file);
+      let compiled;
+      if (browser) {
+        const graph = values.graph !== undefined ? JSON.parse(fs.readFileSync(values.graph, 'utf8')) : undefined;
+        if (graph === null) throw new Error('Expected a graph object');
+        compiled = await compileBrowser(info.root, file, {
+          entry: values.entry, optimize: !values['no-fusion'], graph
+        });
+      } else if (gpu) compiled = await compileWebGPU(info.root, file, values.entry);
+      else compiled = await emit(info.root, file);
       fs.mkdirSync(path.dirname(out), { recursive: true });
       const temp = fs.mkdtempSync(path.join(path.dirname(out), '.bend-wasm-'));
       try {
-        if (gpu) {
+        if (browser) writeBrowser(temp, info.root, compiled);
+        else if (gpu) {
           fs.writeFileSync(path.join(temp, 'shader.wgsl'), compiled.shader);
           fs.writeFileSync(path.join(temp, 'cpu-oracle.mjs'), compiled.oracle);
           fs.writeFileSync(path.join(temp, 'abi.json'), JSON.stringify(compiled.abi, null, 2));
@@ -37,7 +52,7 @@ try {
           fs.writeFileSync(path.join(temp, 'program.c'), compiled);
           run(values.emcc, [path.join(temp, 'program.c'), '-O2', '-mtail-call', '-sALLOW_MEMORY_GROWTH=1', '-sMAXIMUM_MEMORY=1073741824', '-sSTACK_SIZE=8388608', '-sENVIRONMENT=node', '-o', path.join(temp, 'program.cjs')], {
             env: { ...process.env, EM_CACHE: path.resolve(process.env.BEND_WASM_CACHE ?? path.join(path.dirname(out), '.emcache')) }
-        });
+          });
         }
         fs.writeFileSync(path.join(temp, 'build.json'), JSON.stringify(info, null, 2) + '\n');
         fs.renameSync(temp, out);
@@ -45,7 +60,8 @@ try {
         fs.rmSync(temp, { recursive: true, force: true });
         throw error;
       }
-      if (gpu) console.log(`Generated ${out}/shader.wgsl and browser test harness`);
+      if (browser) console.log(`Built ${out}/app.mjs (Wasm + WebGPU). Serve ${out} over localhost or HTTPS.`);
+      else if (gpu) console.log(`Generated ${out}/shader.wgsl and browser test harness`);
       else console.log(`Built ${out}/program.wasm\nRun: node ${out}/program.cjs`);
     }
   }

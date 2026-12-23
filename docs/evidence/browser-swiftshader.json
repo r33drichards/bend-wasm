@@ -1,0 +1,805 @@
+{
+  "bend": "4f99f4c19e1a91fd4c3a9377363d580171d4d40c",
+  "node": "v24.22.3",
+  "adapter": {
+    "vendor": "google",
+    "architecture": "swiftshader",
+    "device": "swiftshader-device-subzero-",
+    "description": "SwiftShader driver 5.0.0",
+    "isFallbackAdapter": true
+  },
+  "timing": "Single samples. Host elapsed time includes transfers and readback but excludes compilation, device setup and verification.",
+  "runs": [
+    {
+      "name": "map-reduce",
+      "n": 1024,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 1,
+        "fused": 2,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.30318899999997484
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 2,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 4,
+        "peakBytes": 4136,
+        "allocations": 4,
+        "elapsedMs": 464.815327
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 1024,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 1,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 32,
+        "peakBytes": 4160,
+        "allocations": 3,
+        "partials": 8,
+        "wasmBytes": 65536,
+        "elapsedMs": 13.384113999999954
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "map-reduce",
+      "n": 65536,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 65536,
+        "steps": 1,
+        "fused": 2,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 262144,
+        "elapsedMs": 1.7512429999999313
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 65536,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 3,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 4,
+        "peakBytes": 264216,
+        "allocations": 5,
+        "elapsedMs": 41.6901220000002
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 65536,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 2,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 16,
+        "peakBytes": 264224,
+        "allocations": 4,
+        "partials": 4,
+        "wasmBytes": 65536,
+        "elapsedMs": 23.670835000000125
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "traversal",
+      "n": 1024,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 1,
+        "fused": 2,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.4320099999999911
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 2,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 4,
+        "peakBytes": 4136,
+        "allocations": 4,
+        "elapsedMs": 6.359714999999824
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 1024,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 1,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 32,
+        "peakBytes": 4160,
+        "allocations": 3,
+        "partials": 8,
+        "wasmBytes": 65536,
+        "elapsedMs": 6.356841000000031
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "traversal",
+      "n": 65536,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 65536,
+        "steps": 1,
+        "fused": 2,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 262144,
+        "elapsedMs": 1.409887000000026
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 65536,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 3,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 4,
+        "peakBytes": 264216,
+        "allocations": 5,
+        "elapsedMs": 35.55901000000017
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 65536,
+        "steps": 1,
+        "fused": 2,
+        "kernels": 2,
+        "dispatches": 2,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 16,
+        "peakBytes": 264224,
+        "allocations": 4,
+        "partials": 4,
+        "wasmBytes": 65536,
+        "elapsedMs": 34.132564
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "filter-sum",
+      "n": 1024,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 1,
+        "fused": 1,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.1983829999999216
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 1,
+        "fused": 1,
+        "kernels": 2,
+        "dispatches": 2,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 4,
+        "peakBytes": 4136,
+        "allocations": 4,
+        "elapsedMs": 2.691385000000082
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 1024,
+        "steps": 1,
+        "fused": 1,
+        "kernels": 2,
+        "dispatches": 1,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 32,
+        "peakBytes": 4160,
+        "allocations": 3,
+        "partials": 8,
+        "wasmBytes": 65536,
+        "elapsedMs": 5.165837999999894
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "filter-sum",
+      "n": 65536,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 65536,
+        "steps": 1,
+        "fused": 1,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 262144,
+        "elapsedMs": 6.183999999999969
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 65536,
+        "steps": 1,
+        "fused": 1,
+        "kernels": 2,
+        "dispatches": 3,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 4,
+        "peakBytes": 264216,
+        "allocations": 5,
+        "elapsedMs": 52.44072300000016
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 65536,
+        "steps": 1,
+        "fused": 1,
+        "kernels": 2,
+        "dispatches": 2,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 16,
+        "peakBytes": 264224,
+        "allocations": 4,
+        "partials": 4,
+        "wasmBytes": 65536,
+        "elapsedMs": 27.820548000000144
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "filter",
+      "n": 1024,
+      "outputs": 512,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.4697849999997743
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 1,
+        "fused": 0,
+        "kernels": 4,
+        "dispatches": 4,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 2052,
+        "peakBytes": 16452,
+        "allocations": 7,
+        "elapsedMs": 3.9826359999997294
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "filter",
+      "n": 65536,
+      "outputs": 32768,
+      "comparisons": [
+        "Wasm vs WebGPU"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 65536,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 262144,
+        "elapsedMs": 1.4925490000000536
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 65536,
+        "steps": 1,
+        "fused": 0,
+        "kernels": 4,
+        "dispatches": 6,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 131076,
+        "peakBytes": 1052708,
+        "allocations": 9,
+        "elapsedMs": 49.214958000000024
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "pipeline",
+      "n": 1024,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 2,
+        "fused": 2,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.4265620000001036
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 2,
+        "fused": 2,
+        "kernels": 4,
+        "dispatches": 5,
+        "uploadedBytes": 8192,
+        "downloadedBytes": 4,
+        "peakBytes": 12360,
+        "allocations": 7,
+        "elapsedMs": 12.458720000000085
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 1024,
+        "steps": 2,
+        "fused": 2,
+        "kernels": 4,
+        "dispatches": 4,
+        "uploadedBytes": 8192,
+        "downloadedBytes": 32,
+        "peakBytes": 12388,
+        "allocations": 7,
+        "partials": 8,
+        "wasmBytes": 65536,
+        "elapsedMs": 9.049422999999933
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "pipeline",
+      "n": 65536,
+      "outputs": 1,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs WebGPU + Wasm"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 65536,
+        "steps": 2,
+        "fused": 2,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 524288,
+        "elapsedMs": 5.91498700000011
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 65536,
+        "steps": 2,
+        "fused": 2,
+        "kernels": 4,
+        "dispatches": 8,
+        "uploadedBytes": 524288,
+        "downloadedBytes": 4,
+        "peakBytes": 790568,
+        "allocations": 9,
+        "elapsedMs": 122.43723799999998
+      },
+      "hybrid": {
+        "device": "hybrid",
+        "length": 65536,
+        "steps": 2,
+        "fused": 2,
+        "kernels": 4,
+        "dispatches": 7,
+        "uploadedBytes": 524288,
+        "downloadedBytes": 16,
+        "peakBytes": 790580,
+        "allocations": 9,
+        "partials": 4,
+        "wasmBytes": 65536,
+        "elapsedMs": 85.36890399999993
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "countdown",
+      "n": 1024,
+      "outputs": 1024,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.19498799999973926
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 1,
+        "fused": 0,
+        "kernels": 1,
+        "dispatches": 1,
+        "uploadedBytes": 4096,
+        "downloadedBytes": 4100,
+        "peakBytes": 12296,
+        "allocations": 4,
+        "elapsedMs": 2.037531000000399
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "countdown",
+      "n": 65536,
+      "outputs": 65536,
+      "comparisons": [
+        "Wasm vs WebGPU"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 65536,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 262144,
+        "elapsedMs": 1.6948099999999613
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 65536,
+        "steps": 1,
+        "fused": 0,
+        "kernels": 1,
+        "dispatches": 1,
+        "uploadedBytes": 262144,
+        "downloadedBytes": 262148,
+        "peakBytes": 786440,
+        "allocations": 4,
+        "elapsedMs": 3.603114999999889
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "fork",
+      "n": 8,
+      "outputs": 8,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 8,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.2688379999999597
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 8,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 15,
+        "uploadedBytes": 276,
+        "downloadedBytes": 64,
+        "peakBytes": 12582932,
+        "tasks": 502,
+        "elapsedMs": 9.689855999999963
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "fork",
+      "n": 64,
+      "outputs": 64,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 64,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.6535579999999754
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 64,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 27,
+        "uploadedBytes": 692,
+        "downloadedBytes": 312,
+        "peakBytes": 12582932,
+        "tasks": 131510,
+        "elapsedMs": 8.241611000000375
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "fib",
+      "n": 12,
+      "outputs": 12,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 12,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.161008000000038
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 12,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 21,
+        "uploadedBytes": 388,
+        "downloadedBytes": 92,
+        "peakBytes": 12582932,
+        "tasks": 740,
+        "elapsedMs": 5.712767999999869
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "fib",
+      "n": 129,
+      "outputs": 129,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 129,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.13058300000011513
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 129,
+        "steps": 1,
+        "fused": 0,
+        "dispatches": 25,
+        "uploadedBytes": 920,
+        "downloadedBytes": 568,
+        "peakBytes": 12582932,
+        "tasks": 17627,
+        "elapsedMs": 4.054983999999877
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "bloom",
+      "n": 1024,
+      "outputs": 1024,
+      "comparisons": [
+        "Wasm vs WebGPU",
+        "Wasm vs unfused IR",
+        "Wasm vs Bend JS"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1024,
+        "steps": 16,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 65536,
+        "elapsedMs": 0.38030299999991257
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1024,
+        "steps": 16,
+        "fused": 0,
+        "kernels": 8,
+        "dispatches": 16,
+        "uploadedBytes": 12288,
+        "downloadedBytes": 4096,
+        "peakBytes": 32768,
+        "allocations": 8,
+        "elapsedMs": 4.562614999999823
+      },
+      "membership": {
+        "tp": 512,
+        "tn": 511,
+        "fp": 1,
+        "fn": 0
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "bloom",
+      "n": 1048576,
+      "outputs": 1048576,
+      "comparisons": [
+        "Wasm vs WebGPU"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1048576,
+        "steps": 16,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 29360128,
+        "elapsedMs": 135.05063599999994
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1048576,
+        "steps": 16,
+        "fused": 0,
+        "kernels": 8,
+        "dispatches": 16,
+        "uploadedBytes": 12582912,
+        "downloadedBytes": 4194304,
+        "peakBytes": 33554432,
+        "allocations": 8,
+        "elapsedMs": 337.8778119999997
+      },
+      "membership": {
+        "tp": 524288,
+        "tn": 522388,
+        "fp": 1900,
+        "fn": 0
+      },
+      "mismatches": 0
+    },
+    {
+      "name": "bloom",
+      "n": 1048576,
+      "outputs": 1048576,
+      "comparisons": [
+        "Wasm vs WebGPU"
+      ],
+      "wasm": {
+        "device": "wasm",
+        "length": 1048576,
+        "steps": 16,
+        "fused": 0,
+        "dispatches": 0,
+        "uploadedBytes": 0,
+        "downloadedBytes": 0,
+        "peakBytes": 29360128,
+        "elapsedMs": 47.31413900000007
+      },
+      "webgpu": {
+        "device": "webgpu",
+        "length": 1048576,
+        "steps": 16,
+        "fused": 0,
+        "kernels": 8,
+        "dispatches": 16,
+        "uploadedBytes": 12582912,
+        "downloadedBytes": 4194304,
+        "peakBytes": 33554432,
+        "allocations": 0,
+        "elapsedMs": 224.1815859999997
+      },
+      "membership": {
+        "tp": 524288,
+        "tn": 522388,
+        "fp": 1900,
+        "fn": 0
+      },
+      "mismatches": 0
+    }
+  ]
+}
