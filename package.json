@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "bin": { "bend-wasm": "bin/bend-wasm.mjs" },
+  "files": ["bin", "src", "web"],
+  "exports": {
+    "./compiler": "./src/compiler.mjs",
+    "./frontend": "./src/frontend.mjs",
+    "./lower": "./src/lower.mjs",
+    "./plan": "./src/plan.mjs",
+    "./wasm": "./src/wasm.mjs"
+  },
   "scripts": { "test": "node --test" },
   "engines": { "node": ">=22.18.0" }
 }

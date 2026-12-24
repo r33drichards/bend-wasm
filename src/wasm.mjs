@@ -43,12 +43,12 @@ const IDENTITY = { add: 0, mul: 1, and: 0xffffffff, or: 0, xor: 0 };
 const EXHAUSTED = 1, TASKS = 2, OUTPUT_LENGTH = 3;
 const readGlobal = id => [0x23, id];
 const writeGlobal = id => [0x24, id];
-function scalar(plan, name, ids, reactor) {
-  // A reactor must report bounded-recursion failures as wire errors and
-  // remain callable. The browser executor instead catches a Wasm trap.
+function scalar(plan, name, ids, recover) {
+  // Hosts that request recoverable errors inspect EXHAUSTED after the call.
+  // Otherwise a limit violation raises a Wasm trap.
   const guard = (condition, reason) => [
     condition, 0x04, 0x40, constant(reason), writeGlobal(EXHAUSTED),
-    reactor ? [constant(0), 0x0f] : 0x00, END
+    recover ? [constant(0), 0x0f] : 0x00, END
   ];
   const { params, body, recursion } = plan.functions[name];
   const tail = recursion === 'tail', binary = recursion === 'binary';
@@ -59,7 +59,7 @@ function scalar(plan, name, ids, reactor) {
   const env = new Map(params.map((param, i) => [param, i]));
   const code = [];
 
-  if (reactor && (tail || binary)) {
+  if (recover && (tail || binary)) {
     code.push(readGlobal(EXHAUSTED), 0x04, 0x40, constant(0), 0x0f, END);
   }
   if (tail) {
@@ -224,14 +224,14 @@ function graph(plan, ids) {
   return { arity: 1, locals: 3, code, slots: count };
 }
 
-// Both targets use the same i32 code and graph arena. The environment
-// determines which entry points are exported and owns the remaining memory.
-export function graphModule(plan, reactor = false, stages = []) {
+// Targets share scalar code and the graph arena. Each target chooses its
+// exported entry points and owns the remaining memory.
+export function graphModule(plan, { recover = false, stages = [] } = {}) {
   const names = Object.keys(plan.functions);
   const ids = new Map(names.map((name, id) => [name, id]));
   // Each entry reuses the same scalar code and is invoked in isolation.
   // Reserve the largest live arena, independent of the number of entries.
-  const functions = names.map(name => scalar(plan, name, ids, reactor));
+  const functions = names.map(name => scalar(plan, name, ids, recover));
   const runIndex = functions.push(graph(plan, ids)) - 1;
   let slots = functions[runIndex].slots;
   const stageIndices = new Map();
@@ -289,8 +289,7 @@ export function assemble({functions, globals, exports, minPages, maxPages, data 
     ...(data.length ? [section(11, vector(data.map(({ offset, bytes }) =>
       [0, ...constant(offset), END, ...unsigned(bytes.length), ...bytes])))] : [])
   ].flat());
-  // The embedded QuickJS compiler returns bytes to WasmCraft for loading.
-  // It has no WebAssembly API of its own.
+  // Embedded JS engines may emit Wasm for another host without a native validator.
   if (typeof WebAssembly !== 'undefined' && !WebAssembly.validate(bytes)) throw new Error('Generated invalid graph Wasm');
   return bytes;
 }
