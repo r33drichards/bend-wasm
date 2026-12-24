@@ -1,5 +1,5 @@
 // Minimal binary writer for the i32 subset of WebAssembly. No emcc, WAT
-// parser, imports, or generated JavaScript are needed in the browser.
+// parser, imports, or generated JavaScript are needed by the module.
 function unsigned(n) {
   if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) throw new Error('invalid Wasm index');
   const bytes = [];
@@ -43,11 +43,13 @@ const IDENTITY = { add: 0, mul: 1, and: 0xffffffff, or: 0, xor: 0 };
 const EXHAUSTED = 1, TASKS = 2, OUTPUT_LENGTH = 3;
 const readGlobal = id => [0x23, id];
 const writeGlobal = id => [0x24, id];
-const guard = (condition, reason) => [
-  condition, 0x04, 0x40, constant(reason), writeGlobal(EXHAUSTED), 0x00, END
-];
-
-function scalar(plan, name, ids) {
+function scalar(plan, name, ids, reactor) {
+  // A reactor must report bounded-recursion failures as wire errors and
+  // remain callable. The browser executor instead catches a Wasm trap.
+  const guard = (condition, reason) => [
+    condition, 0x04, 0x40, constant(reason), writeGlobal(EXHAUSTED),
+    reactor ? [constant(0), 0x0f] : 0x00, END
+  ];
   const { params, body, recursion } = plan.functions[name];
   const tail = recursion === 'tail', binary = recursion === 'binary';
   const arity = params.length + Number(binary); // binary recursion receives depth
@@ -57,6 +59,9 @@ function scalar(plan, name, ids) {
   const env = new Map(params.map((param, i) => [param, i]));
   const code = [];
 
+  if (reactor && (tail || binary)) {
+    code.push(readGlobal(EXHAUSTED), 0x04, 0x40, constant(0), 0x0f, END);
+  }
   if (tail) {
     code.push(constant(plan.maxIterations), set(fuel), 0x03, I32); // loop returning i32
   } else if (binary) {
@@ -219,11 +224,22 @@ function graph(plan, ids) {
   return { arity: 1, locals: 3, code, slots: count };
 }
 
-export function compileWasm(plan) {
+// Both targets use the same i32 code and graph arena. The environment
+// determines which entry points are exported and owns the remaining memory.
+export function graphModule(plan, reactor = false) {
   const names = Object.keys(plan.functions);
   const ids = new Map(names.map((name, id) => [name, id]));
   const run = graph(plan, ids);
-  const functions = [...names.map(name => scalar(plan, name, ids)), run];
+  const functions = [...names.map(name => scalar(plan, name, ids, reactor)), run];
+  const globals = [
+    { initial: run.slots, mutable: false },
+    ...[EXHAUSTED, TASKS, OUTPUT_LENGTH].map(() => ({ initial: 0, mutable: true }))
+  ];
+  return { functions, globals, runIndex: names.length, slots: run.slots };
+}
+
+export function compileWasm(plan) {
+  const { functions, globals, runIndex } = graphModule(plan);
   // Optional CPU tail of a GPU reduction. The GPU has already applied any
   // fused expression. Only combine the contiguous workgroup partials.
   const terminal = plan.steps.at(-1);
@@ -231,33 +247,45 @@ export function compileWasm(plan) {
   if (finish) functions.push(graph({
     inputs: ['partial'], output: 'total',
     steps: [{ id: 'total', op: 'reduce', inputs: ['partial'], combine: terminal.combine }]
-  }, ids));
+  }, new Map()));
+  return assemble({
+    functions, globals, minPages: 1, maxPages: 32768,
+    exports: [
+      ['run', 0, runIndex], ['memory', 2, 0],
+      ['slots', 3, 0], ['exhausted', 3, EXHAUSTED],
+      ['outputLength', 3, OUTPUT_LENGTH],
+      ...(finish ? [['finish', 0, runIndex + 1]] : [])
+    ]
+  });
+}
+
+export function assemble({functions, globals, exports, minPages, maxPages, data = []}) {
   const bodies = functions.map(({ locals, code }) => {
     const body = [locals ? [1, unsigned(locals), I32] : [0], code, END].flat(Infinity);
     return [...unsigned(body.length), ...body];
   });
-  const exported = (name, kind, index) =>
-    [name.length, ...new TextEncoder().encode(name), kind, ...unsigned(index)];
   const bytes = Uint8Array.from([
     [0, 97, 115, 109, 1, 0, 0, 0],
     section(1, vector(functions.map(({ arity }) =>
       [0x60, ...unsigned(arity), ...Array(arity).fill(I32), 1, I32]))),
     section(3, vector(functions.map((_, id) => unsigned(id)))),
-    section(5, [1, 1, 1, ...unsigned(32768)]), // 1 page initial, 2 GiB maximum
-    section(6, vector([
-      [I32, 0, ...constant(run.slots), END],
-      [I32, 1, ...constant(0), END],
-      [I32, 1, ...constant(0), END],
-      [I32, 1, ...constant(0), END]
-    ])),
-    section(7, vector([
-      exported('run', 0, names.length), exported('memory', 2, 0),
-      exported('slots', 3, 0), exported('exhausted', 3, EXHAUSTED),
-      exported('outputLength', 3, OUTPUT_LENGTH),
-      ...(finish ? [exported('finish', 0, names.length + 1)] : [])
-    ])),
-    section(10, vector(bodies))
+    section(5, [1, 1, ...unsigned(minPages), ...unsigned(maxPages)]),
+    section(6, vector(globals.map(({ initial, mutable }) =>
+      [I32, Number(mutable), ...constant(initial), END]))),
+    section(7, vector(exports.map(([name, kind, index]) => {
+      const key = new TextEncoder().encode(name);
+      return [...unsigned(key.length), ...key, kind, ...unsigned(index)];
+    }))),
+    section(10, vector(bodies)),
+    ...(data.length ? [section(11, vector(data.map(({ offset, bytes }) =>
+      [0, ...constant(offset), END, ...unsigned(bytes.length), ...bytes])))] : [])
   ].flat());
   if (!WebAssembly.validate(bytes)) throw new Error('Generated invalid graph Wasm');
   return bytes;
 }
+
+// Instruction encoders for target-specific entry points.
+export const i32 = {
+  constant, unsigned, get, set, tee, call, readGlobal, writeGlobal,
+  LOAD, STORE, OPS, END, EXHAUSTED, OUTPUT_LENGTH
+};

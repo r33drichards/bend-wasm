@@ -1,9 +1,9 @@
 # bend-wasm
 
-Compile a subset of Bend 2 into a browser library that runs on WebAssembly,
-WebGPU or both. The browser target checks real Bend source, recognizes
-parallel traversals, fuses operations and generates Wasm and WGSL from the
-same plan. The generated editor can recompile a single file locally.
+Compile a subset of Bend 2 for the browser or a
+[CrabCraft cluster](docs/crabcraft.md). Both targets check Bend source,
+recognize parallel traversals, fuse operations and generate WebAssembly.
+The browser target also generates WebGPU shaders and a local editor.
 
 ## Run the browser target
 
@@ -41,6 +41,7 @@ try {
 | Target | What it builds |
 | --- | --- |
 | `browser` | Portable library, editable demo, optimized plan, Wasm module and WebGPU shaders |
+| [`crabcraft`](docs/crabcraft.md) | Warm Wasm reactor, WIT interface, resolved JSON schema and deployment manifest |
 | `webgpu` | Original single-map U32 shader and browser validation harness |
 | `wasm` (default) | Original pure-program C adapter with Emscripten and Node launcher |
 
@@ -48,6 +49,21 @@ See the [browser architecture, API and validation guide](docs/browser.md),
 [supported Bend programs](docs/language.md) and [Bloom filter](docs/bloom.md).
 The browser backend covers word-sized data, selected collection operations and
 bounded recursion. It does not implement all of Bend or the native GPU runtime.
+
+## Run on CrabCraft
+
+With the same Node and Bend checkout, build a workload for ComputerCraft.
+
+```sh
+node bin/bend-wasm.mjs build examples/kernel.bend --target crabcraft \
+  --bend-root ../upstream-bend --out build/crab/kernel
+```
+
+Copy `kernel.wasm` to each eligible worker and `kernel.yml` and
+`kernel.json` to the client. On the client, run `crb deploy kernel.yml`.
+Once `crb ls` reports `running`, `crb invoke kernel run x=5` returns `22`.
+See the [deployment and simulation guide](docs/crabcraft.md) for URL-based
+distribution, list processing and the two-worker tests.
 
 ## Original Wasm target
 

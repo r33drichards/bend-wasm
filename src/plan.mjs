@@ -28,7 +28,7 @@ export function entriesFor(entry = 'kernel', graph) {
 }
 
 function check(ok, why) {
-  if (!ok) throw new Error('Invalid browser graph: ' + why);
+  if (!ok) throw new Error('Invalid Bend graph: ' + why);
 }
 
 function validate(graph, functions) {

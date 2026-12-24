@@ -5,7 +5,7 @@ const constant = value => ({ op: 'const', value });
 const variable = name => ({ op: 'var', name });
 const binary = (op, x, y) => ({ op, args: [x, y] });
 const branch = (cond, yes, no) => ({ op: 'if', cond, then: yes, else: no });
-const failure = reason => { throw new Error('Unsupported browser subset: ' + reason); };
+const failure = reason => { throw new Error('Unsupported Bend graph expression: ' + reason); };
 const identities = new Map([['add', 0], ['mul', 1], ['xor', 0], ['or', 0], ['and', 0xffffffff]]);
 const isConst = (x, n) => x?.op === 'const' && x.value === n;
 const isVar = (x, name) => x?.op === 'var' && x.name === name;
