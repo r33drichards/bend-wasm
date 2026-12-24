@@ -289,7 +289,9 @@ export function assemble({functions, globals, exports, minPages, maxPages, data 
     ...(data.length ? [section(11, vector(data.map(({ offset, bytes }) =>
       [0, ...constant(offset), END, ...unsigned(bytes.length), ...bytes])))] : [])
   ].flat());
-  if (!WebAssembly.validate(bytes)) throw new Error('Generated invalid graph Wasm');
+  // The embedded QuickJS compiler returns bytes to WasmCraft for loading.
+  // It has no WebAssembly API of its own.
+  if (typeof WebAssembly !== 'undefined' && !WebAssembly.validate(bytes)) throw new Error('Generated invalid graph Wasm');
   return bytes;
 }
 

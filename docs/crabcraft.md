@@ -7,6 +7,10 @@ over multiple ComputerCraft workers. The gateway and workers run stock
 CrabCraft and WasmCraft. You can also deploy the same reactor as a single
 workload with `crb`.
 
+To edit, compile and run Bend source directly on a ComputerCraft client,
+use the [in-game compiler](computercraft.md). The following instructions
+build reactors on a development computer.
+
 ## Build and deploy
 
 Use Node 22.18+ and the [pinned Bend checkout](../README.md#run-the-browser-target).
