@@ -113,3 +113,30 @@ test('Wasm binary recursion bounds count all lanes and reset between runs', asyn
   await assert.rejects(executor.run({ x: Uint32Array.of(6) }), /maxDepth/);
   assert.deepEqual(await executor.run({ x: Uint32Array.of(5) }), Uint32Array.of(5));
 });
+
+test('standalone Wasm hosts can share functions across entries and recover after a limit', async () => {
+  const { graphModule, assemble, i32 } = await import('bend-wasm/wasm');
+  const plan = {
+    inputs: ['x'], output: 'out', maxIterations: 2,
+    steps: [{op: 'map', fn: 'count', inputs: ['x'], id: 'out'}],
+    functions: {count: {params: ['x'], recursion: 'tail', body: {
+      op: 'if', cond: x, then: call('count', expr('sub', x, c(1))), else: c(7)
+    }}}
+  };
+  const stage = {name: 'sum', inputs: ['x'], output: 'total',
+    steps: [{id: 'total', op: 'reduce', inputs: ['x'], combine: 'add'}]};
+  const mod = graphModule(plan, {recover: true, stages: [stage]});
+  const bytes = assemble({...mod, minPages: 1, maxPages: 1, exports: [
+    ['run', 0, mod.runIndex], ['sum', 0, mod.stageIndices.get('sum')],
+    ['memory', 2, 0], ['status', 3, i32.EXHAUSTED]
+  ]});
+  const { instance: { exports: api } } = await WebAssembly.instantiate(bytes);
+  const words = new Uint32Array(api.memory.buffer);
+  words[0] = 10;
+  api.run(1);
+  assert.equal(api.status.value, 1);
+  words.set([1, 2]);
+  assert.equal(words[api.run(2) / 4], 7);
+  assert.equal(api.status.value, 0);
+  assert.equal(words[api.sum(2) / 4], 14);
+});

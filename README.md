@@ -1,9 +1,12 @@
 # bend-wasm
 
-Compile a subset of Bend 2 for the browser or a
-[CrabCraft cluster](docs/crabcraft.md). Both targets check Bend source,
-recognize parallel traversals, fuse operations and generate WebAssembly.
-The browser target also generates WebGPU shaders and a local editor.
+Compile a subset of Bend 2 into a browser library that runs on WebAssembly,
+WebGPU or both. The browser target checks real Bend source, recognizes
+parallel traversals, fuses operations and generates Wasm and WGSL from the
+same plan. The generated editor can recompile a single file locally.
+
+The [CrabCraft target and ComputerCraft compiler](https://github.com/r33drichards/crabcraft/tree/master/tools/bend)
+now live in the CrabCraft repository.
 
 ## Run the browser target
 
@@ -41,7 +44,6 @@ try {
 | Target | What it builds |
 | --- | --- |
 | `browser` | Portable library, editable demo, optimized plan, Wasm module and WebGPU shaders |
-| [`crabcraft`](docs/crabcraft.md) | Warm Wasm reactor, automatic multi-worker Lua client, WIT interface, schema and manifest |
 | `webgpu` | Original single-map U32 shader and browser validation harness |
 | `wasm` (default) | Original pure-program C adapter with Emscripten and Node launcher |
 
@@ -49,45 +51,6 @@ See the [browser architecture, API and validation guide](docs/browser.md),
 [supported Bend programs](docs/language.md) and [Bloom filter](docs/bloom.md).
 The browser backend covers word-sized data, selected collection operations and
 bounded recursion. It does not implement all of Bend or the native GPU runtime.
-
-## Compile inside ComputerCraft
-
-The [ComputerCraft bridge](docs/computercraft.md) runs the Bend 2 checker
-and CrabCraft backend in WasmCraft. Load the compiler from a mounted disk
-or use the compressed image on the computer. After installing the package,
-these commands compile the same source locally and run it offline or on
-a CrabCraft cluster.
-
-```text
-bend-cli run kernel.bend --args single.json
-bend-cli run kernel.bend --method process --args batch.json --gateway gw
-```
-
-See [setup and measurements](docs/computercraft.md) for disk sizes, worker
-setup, the Lua API and simulated cluster benchmarks.
-
-## Run on CrabCraft
-
-With the same Node and Bend checkout, build a workload for ComputerCraft.
-
-```sh
-node bin/bend-wasm.mjs build examples/kernel.bend --target crabcraft \
-  --bend-root ../upstream-bend --out build/crab/kernel
-```
-
-Put the same `kernel.wasm` on every eligible worker. On the client, put
-`kernel-cluster.lua` next to CrabCraft's `crblib.lua`. This Lua program
-deploys replicas through the gateway and processes one batch across them.
-
-```lua
-local pool = require("kernel-cluster").connect("gw")
-local results = pool.process{x={1,2,3,4,5}}
-print(table.concat(results, ", "))  -- 10, 13, 16, 19, 22
-print(pool.stats().workers)
-```
-
-See the [cluster guide and benchmarks](docs/crabcraft.md) for setup,
-chunk sizes, cleanup, and single-worker deployment with `crb`.
 
 ## Original Wasm target
 
