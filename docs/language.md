@@ -1,6 +1,9 @@
 # Bend programs for the browser target
 
-Use `--target browser` for this subset. Both the CLI and the in-browser compiler
+The [CrabCraft target](crabcraft.md) accepts the same Bend source subset with
+a different wire interface and batch limit.
+
+Use `--target browser` for the browser examples below. Both the CLI and the in-browser compiler
 run the pinned Bend 2 checker and pass its checked terms to
 [`lower.mjs`](../src/lower.mjs). The original `wasm` and `webgpu` targets have
 different language and runtime limits.
