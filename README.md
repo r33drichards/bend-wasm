@@ -50,6 +50,22 @@ See the [browser architecture, API and validation guide](docs/browser.md),
 The browser backend covers word-sized data, selected collection operations and
 bounded recursion. It does not implement all of Bend or the native GPU runtime.
 
+## Compile inside ComputerCraft
+
+The [ComputerCraft bridge](docs/computercraft.md) runs the Bend 2 checker
+and CrabCraft backend in WasmCraft. Load the compiler from a mounted disk
+or use the compressed image on the computer. After installing the package,
+these commands compile the same source locally and run it offline or on
+a CrabCraft cluster.
+
+```text
+bend-cli run kernel.bend --args single.json
+bend-cli run kernel.bend --method process --args batch.json --gateway gw
+```
+
+See [setup and measurements](docs/computercraft.md) for disk sizes, worker
+setup, the Lua API and simulated cluster benchmarks.
+
 ## Run on CrabCraft
 
 With the same Node and Bend checkout, build a workload for ComputerCraft.

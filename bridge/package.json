@@ -1,0 +1,8 @@
+{
+  "name": "bend-computercraft-build",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.27.3"
+  }
+}

@@ -14,7 +14,7 @@ export async function compileBrowser(root, file, options = {}) {
 // Ship the same pinned checker, without its Node-only file and hub loader.
 // The CLI verifies an exact git revision before this transformation. Leave
 // the original checkout untouched and include its license in every bundle.
-function browserChecker(root) {
+export function browserChecker(root) {
   const source = fs.readFileSync(path.join(root, 'bend2/bend.ts'), 'utf8');
   const start = source.indexOf('export const BEND_DIR = ');
   const end = source.indexOf('export function tele_bind(');
