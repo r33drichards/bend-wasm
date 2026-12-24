@@ -226,16 +226,25 @@ function graph(plan, ids) {
 
 // Both targets use the same i32 code and graph arena. The environment
 // determines which entry points are exported and owns the remaining memory.
-export function graphModule(plan, reactor = false) {
+export function graphModule(plan, reactor = false, stages = []) {
   const names = Object.keys(plan.functions);
   const ids = new Map(names.map((name, id) => [name, id]));
-  const run = graph(plan, ids);
-  const functions = [...names.map(name => scalar(plan, name, ids, reactor)), run];
+  // Each entry reuses the same scalar code and is invoked in isolation.
+  // Reserve the largest live arena, independent of the number of entries.
+  const functions = names.map(name => scalar(plan, name, ids, reactor));
+  const runIndex = functions.push(graph(plan, ids)) - 1;
+  let slots = functions[runIndex].slots;
+  const stageIndices = new Map();
+  for (const { name, inputs, steps, output } of stages) {
+    const run = graph({ ...plan, inputs, steps, output }, ids);
+    stageIndices.set(name, functions.push(run) - 1);
+    slots = Math.max(slots, run.slots);
+  }
   const globals = [
-    { initial: run.slots, mutable: false },
+    { initial: slots, mutable: false },
     ...[EXHAUSTED, TASKS, OUTPUT_LENGTH].map(() => ({ initial: 0, mutable: true }))
   ];
-  return { functions, globals, runIndex: names.length, slots: run.slots };
+  return { functions, globals, runIndex, stageIndices, slots };
 }
 
 export function compileWasm(plan) {

@@ -41,7 +41,7 @@ try {
 | Target | What it builds |
 | --- | --- |
 | `browser` | Portable library, editable demo, optimized plan, Wasm module and WebGPU shaders |
-| [`crabcraft`](docs/crabcraft.md) | Warm Wasm reactor, WIT interface, resolved JSON schema and deployment manifest |
+| [`crabcraft`](docs/crabcraft.md) | Warm Wasm reactor, automatic multi-worker Lua client, WIT interface, schema and manifest |
 | `webgpu` | Original single-map U32 shader and browser validation harness |
 | `wasm` (default) | Original pure-program C adapter with Emscripten and Node launcher |
 
@@ -59,11 +59,19 @@ node bin/bend-wasm.mjs build examples/kernel.bend --target crabcraft \
   --bend-root ../upstream-bend --out build/crab/kernel
 ```
 
-Copy `kernel.wasm` to each eligible worker and `kernel.yml` and
-`kernel.json` to the client. On the client, run `crb deploy kernel.yml`.
-Once `crb ls` reports `running`, `crb invoke kernel run x=5` returns `22`.
-See the [deployment and simulation guide](docs/crabcraft.md) for URL-based
-distribution, list processing and the two-worker tests.
+Put the same `kernel.wasm` on every eligible worker. On the client, put
+`kernel-cluster.lua` next to CrabCraft's `crblib.lua`. This Lua program
+deploys replicas through the gateway and processes one batch across them.
+
+```lua
+local pool = require("kernel-cluster").connect("gw")
+local results = pool.process{x={1,2,3,4,5}}
+print(table.concat(results, ", "))  -- 10, 13, 16, 19, 22
+print(pool.stats().workers)
+```
+
+See the [cluster guide and benchmarks](docs/crabcraft.md) for setup,
+chunk sizes, cleanup, and single-worker deployment with `crb`.
 
 ## Original Wasm target
 

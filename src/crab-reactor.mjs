@@ -59,8 +59,8 @@ function equalBytes() {
   ];
 }
 
-export function compileReactor(plan, api) {
-  const { functions, globals, slots, runIndex } = graphModule(plan, true);
+export function compileReactor(plan, api, stages = []) {
+  const { functions, globals, slots, runIndex, stageIndices } = graphModule(plan, true, stages);
   const exports = [['memory', 2, 0]], data = [];
   function variable(initial = 0) {
     return globals.push({ initial, mutable: true }) - 1;
@@ -86,9 +86,16 @@ export function compileReactor(plan, api) {
     return store(lenbuf([1, ...unsigned(body.length), ...body]));
   }
   const schema = store(lenbuf(text(api.schema)));
+  const stagePlans = new Map(stages.map(stage => [stage.name, stage]));
   const names = api.functions.map(({name, address}) => {
     const bytes = text(address);
-    return {list: name === 'process', offset: store(bytes), len: bytes.length};
+    const entry = stagePlans.get(name) ?? plan;
+    const list = name !== 'run';
+    return {
+      offset: store(bytes), len: bytes.length, index: stageIndices.get(name) ?? runIndex,
+      columns: entry.broadcast ? 0 : entry.inputs.length,
+      list, listResult: list && entry.steps.at(-1).op !== 'reduce'
+    };
   });
   const badInput = error('invalid or truncated u32 encoding');
   const badRange = error('invalid request buffer');
@@ -104,7 +111,8 @@ export function compileReactor(plan, api) {
   // Allow five bytes per U32 and count. Also leave room to echo any
   // unknown address, even if it fills the entire request arena.
   const maxName = Math.max(...names.map(n => n.len));
-  const capacity = Math.max(65536, (MAX_ITEMS * 5 + 5) * plan.inputs.length + maxName);
+  const maxColumns = Math.max(...names.map(n => n.columns));
+  const capacity = Math.max(65536, (MAX_ITEMS * 5 + 5) * maxColumns + maxName);
   const request = reply + 4 + 1 + 5 + prefix.length + capacity;
   const pages = Math.ceil((request + capacity) / 65536);
   const bump = variable(request), cursor = variable(), end = variable();
@@ -125,6 +133,7 @@ export function compileReactor(plan, api) {
 
   const NAME = 0, NAME_LEN = 1, ARGS = 2, ARGS_LEN = 3;
   const TOP = 4, LIST = 5, N = 6, COL = 7, I = 8, SRC = 9, DST = 10, WORD = 11;
+  const ENTRY = 12, COLUMNS = 13, LIST_RESULT = 14;
   const reject = (test, ptr) => [test, IF, c(ptr), RETURN, END];
   const outside = (ptr, len) => [
     get(ptr), c(request), op.lt, get(ptr), get(TOP), op.gt, op.or,
@@ -140,9 +149,14 @@ export function compileReactor(plan, api) {
     reject(outside(NAME, NAME_LEN), badRange),
     get(ARGS_LEN), IF, reject(outside(ARGS, ARGS_LEN), badRange), END,
     c(-1), set(LIST),
-    names.map(({list, offset, len}) => [
+    // One decoder and encoder serve all signatures. Select their shapes
+    // together with the internal graph function for this address.
+    names.map(({list, listResult, columns, index, offset, len}) => [
       get(NAME_LEN), c(len), op.eq, IF,
-        get(NAME), c(offset), c(len), call(equals), IF, c(Number(list)), set(LIST), END,
+        get(NAME), c(offset), c(len), call(equals), IF,
+          c(index), set(ENTRY), c(columns), set(COLUMNS),
+          c(Number(list)), set(LIST), c(Number(listResult)), set(LIST_RESULT),
+        END,
       END
     ]),
     get(LIST), c(-1), op.eq, IF,
@@ -154,40 +168,36 @@ export function compileReactor(plan, api) {
       get(DST), get(NAME_LEN), op.add, set(DST), finish,
     END,
     get(ARGS), put(cursor), get(ARGS), get(ARGS_LEN), op.add, put(end),
-    c(1), set(N)
-  ];
-  if (!plan.broadcast) {
-    invoke.push(
+    c(1), set(N),
+    BLOCK, LOOP,
+      get(COL), get(COLUMNS), op.ge, doneIf,
+      get(LIST), IF,
+        decode, reject([get(WORD), c(MAX_ITEMS), op.gt], tooLarge),
+        get(COL), IF, reject([get(WORD), get(N), op.ne], badLength),
+        ELSE, get(WORD), set(N), END,
+      END,
+      c(0), set(I),
       BLOCK, LOOP,
-        get(COL), c(plan.inputs.length), op.ge, doneIf,
-        get(LIST), IF,
-          decode, reject([get(WORD), c(MAX_ITEMS), op.gt], tooLarge),
-          get(COL), IF, reject([get(WORD), get(N), op.ne], badLength),
-          ELSE, get(WORD), set(N), END,
-        END,
-        c(0), set(I),
-        BLOCK, LOOP,
-          get(I), get(N), op.ge, doneIf,
-          decode, get(DST), get(WORD), STORE,
-          get(DST), c(4), op.add, set(DST), increment(I),
-        repeat, END, END,
-        increment(COL),
-      repeat, END, END
-    );
-  }
-  invoke.push(reject([global(cursor), global(end), op.ne], trailing));
+        get(I), get(N), op.ge, doneIf,
+        decode, get(DST), get(WORD), STORE,
+        get(DST), c(4), op.add, set(DST), increment(I),
+      repeat, END, END,
+      increment(COL),
+    repeat, END, END,
+    reject([global(cursor), global(end), op.ne], trailing)
+  ];
   if (plan.arrayInputs.length) {
-    invoke.push(reject([get(N), EQZ, get(N), get(N), c(1), op.sub, op.and, op.or], badArray));
+    // The original Array requires a power of two, but chunks may be ragged.
+    invoke.push(get(ENTRY), c(runIndex), op.eq, IF,
+      reject([get(N), EQZ, get(N), get(N), c(1), op.sub, op.and, op.or], badArray), END);
+  }
+  for (const index of [runIndex, ...stageIndices.values()]) {
+    invoke.push(get(ENTRY), c(index), op.eq, IF, get(N), call(index), set(SRC), END);
   }
   invoke.push(
-    get(N), call(runIndex), set(SRC),
     limits.map((ptr, i) => reject([global(EXHAUSTED), c(i + 1), op.eq], ptr)),
-    c(reply + 4), c(0), STORE8, c(reply + 5), set(DST)
-  );
-  if (plan.steps.at(-1).op !== 'reduce') {
-    invoke.push(get(LIST), IF, global(OUTPUT_LENGTH), get(DST), call(write), set(DST), END);
-  }
-  invoke.push(
+    c(reply + 4), c(0), STORE8, c(reply + 5), set(DST),
+    get(LIST_RESULT), IF, global(OUTPUT_LENGTH), get(DST), call(write), set(DST), END,
     c(0), set(I),
     BLOCK, LOOP,
       get(I), global(OUTPUT_LENGTH), op.ge, doneIf,
@@ -195,6 +205,6 @@ export function compileReactor(plan, api) {
       get(SRC), c(4), op.add, set(SRC), increment(I),
     repeat, END, END, finish
   );
-  fn(4, 8, invoke, 'crab_invoke');
+  fn(4, 11, invoke, 'crab_invoke');
   return assemble({ functions, globals, exports, data, minPages: pages, maxPages: pages });
 }
