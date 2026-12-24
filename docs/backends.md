@@ -1,5 +1,9 @@
 # Backend investigation
 
+This investigation describes the original `wasm` and `webgpu` targets.
+See the [browser graph backend](browser.md) for the subsequent compiler,
+including bounded queues, multi-pass scans and reductions, and CPU execution.
+
 Inspected official Bend commit
 [`4f99f4c19e1a91fd4c3a9377363d580171d4d40c`](https://github.com/bendlang/bend/tree/4f99f4c19e1a91fd4c3a9377363d580171d4d40c).
 The earlier HigherOrderCO/Bend2 repository points to bendlang/bend.

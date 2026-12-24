@@ -1,13 +1,55 @@
 # bend-wasm
 
-An exploratory CLI that compiles pure Bend 2 programs to WebAssembly through
-Bend's C backend and an experimental runtime adapter. Architecture remains open
-for discussion. A second compiler path emits WGSL for a declared U32 subset. Neither path supports the full language.
+Compile a subset of Bend 2 into a browser library that runs on WebAssembly,
+WebGPU or both. The browser target checks real Bend source, recognizes
+parallel traversals, fuses operations and generates Wasm and WGSL from the
+same plan. The generated editor can recompile a single file locally.
 
-The prototype emits a Wasm module and an Emscripten Node launcher. It is not a
-standalone WASI executable, a browser bundle, or a library export generator.
+## Run the browser target
 
-## Run locally
+Use Node 22.18+ and a clean, pinned Bend checkout. No npm install or
+Emscripten is needed for this target. From the repository root, run
+
+```sh
+git clone https://github.com/bendlang/bend.git ../upstream-bend
+git -C ../upstream-bend checkout 4f99f4c19e1a91fd4c3a9377363d580171d4d40c
+node bin/bend-wasm.mjs build examples/traversal.bend --target browser \
+  --bend-root ../upstream-bend --out build/traversal
+python3 -m http.server 8766 --bind 127.0.0.1 --directory build/traversal
+```
+
+Open <http://127.0.0.1:8766/>. Try changing the multiplier in the recursive
+sum and pressing **Run**. Select **WebGPU** to require a GPU adapter. Auto
+uses Wasm for small inputs and when WebGPU is unavailable. Every build needs
+a new output directory.
+
+To call the compiled program from another browser module in the output folder, use
+
+```js
+import { createBend } from './app.mjs';
+
+const bend = await createBend({ device: 'auto' });
+try {
+  const answer = await bend.process(Uint32Array.of(1, 2, 3, 4));
+  console.log(answer[0]); // 42
+  console.log(bend.stats());
+} finally {
+  await bend.destroy();
+}
+```
+
+| Target | What it builds |
+| --- | --- |
+| `browser` | Portable library, editable demo, optimized plan, Wasm module and WebGPU shaders |
+| `webgpu` | Original single-map U32 shader and browser validation harness |
+| `wasm` (default) | Original pure-program C adapter with Emscripten and Node launcher |
+
+See the [browser architecture, API and validation guide](docs/browser.md),
+[supported Bend programs](docs/language.md) and [Bloom filter](docs/bloom.md).
+The browser backend covers word-sized data, selected collection operations and
+bounded recursion. It does not implement all of Bend or the native GPU runtime.
+
+## Original Wasm target
 
 Use an existing Emscripten installation, Node with TypeScript stripping, and a
 clean checkout of [official Bend](https://github.com/bendlang/bend) at
@@ -34,7 +76,7 @@ in `build.json`. Emscripten builds its normal system libraries into `.emcache`
 beside the output directory; set `BEND_WASM_CACHE` to reuse another local cache.
 Use `--emcc PATH` to select an existing compiler.
 
-## Wasm limits
+### Wasm limits
 
 - Pure entry points only; explicit IO programs, custom FFI, hub imports, and
   reachable `!` execution are rejected.
@@ -51,7 +93,7 @@ This is a proof of feasibility, not a general Bend portability guarantee. See
 [the backend investigation](docs/backends.md) and [existing compiler evaluation](docs/existing-tools.md) for runtime changes and GPU
 constraints.
 
-## WebGPU subset
+## Original WebGPU subset
 
 ```sh
 node bin/bend-wasm.mjs build examples/kernel.bend --target webgpu --bend-root ../upstream-bend --out build/kernel
@@ -82,8 +124,8 @@ Two different Bend programs ran on Chrome's non-fallback Apple Metal adapter:
 139,396 results matched the CPU oracle, with zero mismatches. See
 [raw evidence](docs/evidence/kernel.json) and [the helper/bitwise test](docs/evidence/bitmix.json).
 The recorded timings are single samples with transfer and setup costs stated;
-they do not establish a speedup. Bloom-filter compilation is a future validation
-case and requires extending the subset.
+they do not establish a speedup. The new browser target runs the
+[Bloom example](docs/bloom.md) using a graph of Bend functions.
 
 ## Test
 
@@ -93,4 +135,6 @@ BEND_ROOT=/absolute/path/to/upstream-bend node --test
 
 Without `BEND_ROOT`, integration tests are explicitly skipped. With the pinned
 checkout and Emscripten, the suite builds and runs both Wasm examples, checks Wasm
-headers, and tests rejection of unsupported inputs and output overwrites. It also checks WebGPU compilation and unsupported constructs; actual GPU execution uses the separate browser harness.
+headers, and tests rejection of unsupported inputs and output overwrites. The suite also exercises browser compilation, Wasm, and shader emission. To
+execute WebGPU tests with Dawn and reproduce the larger runs, follow
+[the verification instructions](docs/browser.md#verification).

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bend · Compute lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path d="M3 5h15c18 0 18 26 0 26H3l7-8h8a5 5 0 0 0 0-10h-8z"/></svg>Bend <span>/</span> <small>Compute lab</small></div><a id="download" hidden download="execution-plan.json">Download plan ↓</a></header>
+  <main>
+    <section class="top">
+      <div><p class="eyebrow">BROWSER COMPILER</p><h1 id="title"></h1><select aria-label="Example" id="example" hidden></select></div>
+      <div class="tools">
+        <label>Input size<select id="length"></select></label>
+        <label>Backend<select id="device"><option value="auto">Auto</option><option value="wasm">Wasm</option><option value="webgpu">WebGPU</option></select></label>
+        <button id="run" disabled><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M2 1l9 5-9 5z"/></svg> &nbsp; Run</button>
+      </div>
+    </section>
+    <div class="grid">
+      <section class="pane">
+        <div class="bar"><h2>Source</h2><button id="reset" class="quiet">Reset</button></div>
+        <textarea aria-label="Bend source" id="source" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+        <p class="note" id="hint">Edit the program and run again to recompile locally.</p>
+      </section>
+      <section class="pane">
+        <div class="bar"><h2>Execution plan</h2><span class="badge" id="fusion"></span></div>
+        <div id="flow"></div>
+        <dl>
+          <div><dt>Backend</dt><dd id="backend">—</dd></div>
+          <div><dt>Execution</dt><dd id="time">—</dd></div>
+          <div><dt>Dispatches</dt><dd id="passes">—</dd></div>
+          <div><dt>Readback</dt><dd id="read">—</dd></div>
+        </dl>
+      </section>
+    </div>
+    <section class="pane output">
+      <div class="bar"><h2>Output</h2><span role="status" id="status">Starting</span></div>
+      <pre id="result"></pre>
+      <details><summary>Input sample and run statistics</summary><pre id="stats"></pre></details>
+    </section>
+    <footer>Runs locally in this tab. Execution time includes data movement and excludes compilation and verification.</footer>
+  </main>
+  <script type="module" src="./demo.mjs"></script>
+</body>
+</html>
