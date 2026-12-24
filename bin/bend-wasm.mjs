@@ -74,7 +74,7 @@ bend-wasm build INPUT.bend --bend-root PATH --out NEW_DIRECTORY
         fs.rmSync(temp, { recursive: true, force: true });
         throw error;
       }
-      if (crab) console.log(`Built ${out}/${compiled.name}.wasm and ${compiled.name}.{wit,json,yml}\n` +
+      if (crab) console.log(`Built ${out}/${compiled.name}.{wasm,wit,json,yml} and ${compiled.name}-cluster.lua\n` +
         compiled.functions.map(f => f.address).join('\n'));
       else if (browser) console.log(`Built ${out}/app.mjs (Wasm + WebGPU). Serve ${out} over localhost or HTTPS.`);
       else if (gpu) console.log(`Generated ${out}/shader.wgsl and browser test harness`);

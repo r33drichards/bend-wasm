@@ -46,7 +46,31 @@ assert(not ok and tostring(err):match("input lengths differ"), tostring(err))
 inputs.queries = {7,41,58,17}
 assert(table.concat(bloom.process(inputs), ",") == "0,1,0,1")
 assert(sum.process{x={}} == 0)
-emit("PASS: two workers, typed calls and recovery after unequal input lengths")
+emit("typed calls and recovery after unequal input lengths passed")
+-- Release the two slots for a single distributed workload.
+assert(C:remove("traversal").ok and C:remove("bloom").ok)
+for i = 1, 30 do
+  local workers = C:list().workers
+  if #workers == 2 and workers[1].free == 1 and workers[2].free == 1 then break end
+  assert(i < 30, "workers did not drain")
+  sleep(0.5)
+end
+assert(shell.run("distributed.lua"), "distributed client failed")
+assert(fs.exists("distributed.ok"), "client did not complete")
+assert(#C:list().workloads == 0, "replicas not removed")
+emit("PASS: two workers, cross-shard Bloom queries, replica cleanup")
+"""
+
+
+# Run inside a regular shell environment with only the released crblib and
+# generated module on disk. Each hit references a key from the other half.
+DISTRIBUTED = """
+local pool = require("bloom-cluster").connect("gw")
+local hits = pool.process{keys={17,23,41,59}, queries={41,7,17,58}, widths={4,4,4,4}}
+assert(table.concat(hits, ",") == "1,0,1,0")
+assert(pool.stats().workers == 2)
+pool.remove()
+fs.open("distributed.ok", "w").close()
 """
 
 
@@ -57,7 +81,12 @@ def main():
     root = Path(os.environ["CRABCRAFT_ROOT"]).resolve()
     # Upstream resolves its fixtures relative to the CrabCraft checkout.
     sim = runpy.run_path(str(root / "test/e2e_sim.py"))
-    files, bins = {}, {}
+    files = {
+        "distributed.lua": DISTRIBUTED,
+        "crblib.lua": (root / "dist/crblib.lua").read_text(),
+        "bloom-cluster.lua": (build / "bloom/bloom-cluster.lua").read_text(),
+    }
+    bins = {}
     for name in ("traversal", "bloom"):
         for ext in ("json", "yml"):
             path = build / name / f"{name}.{ext}"

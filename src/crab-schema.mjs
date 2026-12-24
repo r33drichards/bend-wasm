@@ -35,7 +35,7 @@ function directory(baseUrl) {
 
 // Render WIT and the compact wit-parser Resolve JSON from the same signatures.
 // The only compound type is list<u32>, interned once at type index 0.
-export function crabSchema({ name, baseUrl, inputs = [], mode, reduce = false }) {
+export function crabSchema({ name, baseUrl, inputs = [], mode, reduce = false, stages = [] }) {
   if (typeof name !== 'string' || !KEBAB.test(name)) {
     throw new Error('Crabcraft name must be lowercase kebab-case, e.g. my-guest');
   }
@@ -43,30 +43,36 @@ export function crabSchema({ name, baseUrl, inputs = [], mode, reduce = false })
   if (!Array.isArray(inputs) || (inputs.length === 0) !== (mode === 'nullary')) {
     throw new Error('Invalid input count for Crabcraft ' + mode + ' mode');
   }
-  const params = parameterNames(inputs);
   const world = name === 'compute' ? 'compute-reactor' : name;
   const pkg = `crab:${name}@${VERSION}`;
   const instance = `crab:${name}/compute@${VERSION}`;
   const signatures = {};
-  function add(fn, type, result) {
+  function add(fn, type, result, args = inputs) {
     signatures[fn] = {
-      name: fn, kind: 'freestanding', params: params.map(name => ({ name, type })), result
+      name: fn, kind: 'freestanding', params: parameterNames(args).map(name => ({ name, type })), result
     };
   }
   if (mode !== 'vector') add('run', 'u32', 'u32');
   if (mode !== 'nullary') add('process', 0, mode === 'vector' && reduce ? 'u32' : 0);
+  for (const stage of stages) {
+    if (typeof stage.name !== 'string' || !KEBAB.test(stage.name) || ['run', 'process'].includes(stage.name)
+        || Object.hasOwn(signatures, stage.name)) {
+      throw new Error('Invalid or duplicate Crabcraft stage name: ' + stage.name);
+    }
+    add(stage.name, 0, stage.steps.at(-1).op === 'reduce' ? 'u32' : 0, stage.inputs);
+  }
   const functions = Object.keys(signatures).map(name => ({ name, address: instance + '#' + name }));
   const schema = JSON.stringify({
     worlds: [{ name: world, imports: {}, exports: { 'interface-0': { interface: { id: 0 } } }, package: 0 }],
     interfaces: [{ name: 'compute', types: {}, functions: signatures, package: 0 }],
-    types: mode === 'nullary' ? [] : [{ name: null, kind: { list: 'u32' }, owner: null }],
+    types: mode === 'nullary' && !stages.length ? [] : [{ name: null, kind: { list: 'u32' }, owner: null }],
     packages: [{ name: pkg, interfaces: { compute: 0 }, worlds: { [world]: 0 } }]
   });
 
   const witType = t => t === 0 ? 'list<u32>' : t;
   const declarations = Object.values(signatures).map(fn => {
     const args = fn.params.map(p => witId(p.name) + ': ' + witType(p.type));
-    return `  ${fn.name}: func(${args.join(', ')}) -> ${witType(fn.result)};`;
+    return `  ${witId(fn.name)}: func(${args.join(', ')}) -> ${witType(fn.result)};`;
   });
   const wit = [
     `package crab:${witId(name)}@${VERSION};`, '',
@@ -76,10 +82,11 @@ export function crabSchema({ name, baseUrl, inputs = [], mode, reduce = false })
 
   // A local module path is worker-relative. The client reads the schema.
   const prefix = directory(baseUrl);
+  const url = (prefix || 'file:') + name + '.wasm';
   const workload = ['true', 'false', 'null', 'yes', 'no', 'on', 'off'].includes(name) ? JSON.stringify(name) : name;
   const manifest = [
-    'name: ' + workload, 'wasm: ' + (prefix || 'file:') + name + '.wasm',
+    'name: ' + workload, 'wasm: ' + url,
     'kind: reactor', 'schema: ' + prefix + name + '.json', ''
   ].join('\n');
-  return { wit, schema, manifest, functions };
+  return { wit, schema, manifest, functions, url };
 }
